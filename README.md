@@ -176,7 +176,7 @@ variables, read at server start:
 
 | variable | effect |
 |---|---|
-| `BRAVE_API_KEY`, `SERPER_API_KEY`, `TAVILY_API_KEY` | each key adds an engine to the fusion |
+| `BRAVE_API_KEY`, `SERPER_API_KEY`, `SERPBASE_API_KEY`, `TAVILY_API_KEY` | each key adds an engine to the fusion |
 | `WEBFETCH_PROVIDER` | `multi` (default: fuse everything keyed), `fallback` (DDG serves, keyed engines catch its blocks), or a single engine name |
 | `WEBFETCH_CACHE_DB` | relocate the cache file (default `~/.webfetch/cache.db`) |
 

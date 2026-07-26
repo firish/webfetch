@@ -15,6 +15,7 @@ from webfetch.search.brave import BraveSearchAdapter
 from webfetch.search.ddg import DDGSearchAdapter
 from webfetch.search.multi import MultiSearchAdapter
 from webfetch.search.resilience import FallbackSearchAdapter
+from webfetch.search.serpbase import SerpBaseSearchAdapter
 from webfetch.search.serper import SerperSearchAdapter
 from webfetch.search.tavily import TavilySearchAdapter
 
@@ -25,6 +26,7 @@ _PROVIDERS: dict[str, type[AbstractSearchAdapter]] = {
     "ddg": DDGSearchAdapter,
     "brave": BraveSearchAdapter,
     "serper": SerperSearchAdapter,
+    "serpbase": SerpBaseSearchAdapter,
     "tavily": TavilySearchAdapter,
 }
 
@@ -32,7 +34,7 @@ _PROVIDERS: dict[str, type[AbstractSearchAdapter]] = {
 def _credentialed_adapters() -> list[AbstractSearchAdapter]:
     """Instantiate every engine with available credentials, DDG first."""
     adapters: list[AbstractSearchAdapter] = []
-    for name in ("ddg", "brave", "serper", "tavily"):
+    for name in ("ddg", "brave", "serper", "serpbase", "tavily"):
         try:
             adapters.append(_PROVIDERS[name]())
         except ValueError:
@@ -64,7 +66,7 @@ def get_search_adapter(
     """Return a search adapter instance by provider name.
 
     Args:
-        provider: One of "ddg", "brave", "serper", "tavily", "multi" (RRF
+        provider: One of "ddg", "brave", "serper", "serpbase", "tavily", "multi" (RRF
             fusion of every credentialed engine, best quality), or
             "fallback" (priority failover, cheapest healthy engine serves).
         **kwargs: Passed through to the adapter constructor
@@ -97,6 +99,7 @@ __all__ = [
     "DDGSearchAdapter",
     "BraveSearchAdapter",
     "SerperSearchAdapter",
+    "SerpBaseSearchAdapter",
     "TavilySearchAdapter",
     "MultiSearchAdapter",
     "FallbackSearchAdapter",
