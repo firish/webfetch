@@ -20,8 +20,6 @@ import io
 import logging
 import re
 
-import requests
-
 from webfetch.config import FETCH_TIMEOUT_SECS
 from webfetch.fetch.base import AbstractFetcher
 
@@ -205,8 +203,12 @@ class PDFFetcher(AbstractFetcher):
             return None
 
         from webfetch.fetch.base import BROWSER_HEADERS
+        from webfetch.fetch.ssrf import safe_get_public
+
         try:
-            resp = requests.get(url, timeout=self._timeout, headers=BROWSER_HEADERS)
+            resp = safe_get_public(
+                url, timeout=self._timeout, headers=BROWSER_HEADERS
+            )
             resp.raise_for_status()
         except Exception as exc:
             logger.warning("Failed to download PDF %s: %s", url, exc)

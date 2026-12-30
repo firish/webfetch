@@ -18,11 +18,11 @@ from __future__ import annotations
 import io
 import logging
 
-import requests
 import trafilatura
 
 from webfetch.config import FETCH_TIMEOUT_SECS, MIN_EXTRACTED_CHARS
 from webfetch.fetch.base import BROWSER_HEADERS, AbstractFetcher
+from webfetch.fetch.ssrf import BlockedURLError, safe_get_public, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -173,28 +173,33 @@ class HTMLFetcher(AbstractFetcher):
             Extracted text (with tables appended if found), or None if all
             extraction methods fail.
         """
-        # Step 1: get raw HTML - trafilatura.fetch_url handles redirects/encoding
-        raw_html = trafilatura.fetch_url(url)
+        # Step 1: reject non-public/SSRF targets and validate every redirect hop.
+        # Avoid trafilatura.fetch_url() here because it follows redirects internally.
+        try:
+            validate_public_url(url)
+        except BlockedURLError as exc:
+            logger.warning("Blocked URL %s: %s", url, exc)
+            return None
 
+        raw_html: str | None = None
         used_playwright = False
-        if not raw_html:
-            # trafilatura fetch failed - retry with full browser headers
-            # (bot walls 403 the default UA but often pass a real header set)
-            try:
-                resp = requests.get(url, timeout=self._timeout,
-                                    headers=BROWSER_HEADERS)
-                resp.raise_for_status()
-                raw_html = resp.text
-            except Exception as exc:
-                logger.warning("Failed to fetch %s: %s", url, exc)
-                # Last resort: a real browser via playwright. Previously this
-                # fallback only ran when extraction failed on FETCHED HTML,
-                # so hard-blocked pages never reached it.
-                result = _fetch_with_playwright(url)
-                if result is None:
-                    return None
-                raw_html, _ = result
-                used_playwright = True
+        try:
+            resp = safe_get_public(
+                url, timeout=self._timeout, headers=BROWSER_HEADERS
+            )
+            resp.raise_for_status()
+            raw_html = resp.text
+        except BlockedURLError as exc:
+            logger.warning("Blocked redirect for %s: %s", url, exc)
+            return None
+        except Exception as exc:
+            logger.warning("Failed to fetch %s: %s", url, exc)
+            # Last resort: a real browser via playwright.
+            result = _fetch_with_playwright(url)
+            if result is None:
+                return None
+            raw_html, _ = result
+            used_playwright = True
 
         # Step 2: extract main text, trying each method in order
         text = trafilatura.extract(
